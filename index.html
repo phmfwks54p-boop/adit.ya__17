@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Interface: 2026</title>
+    <style>
+        /* SYSTEM INTERFACE THEME */
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            background-color: #050505;
+            color: #00a8ff; /* Hunter Blue */
+            font-family: 'Share Tech Mono', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 20, 40, 0.9), rgba(0, 20, 40, 0.9)),
+                url('https://www.transparenttextures.com/patterns/dark-matter.png');
+        }
+
+        .system-window {
+            border: 2px solid #00a8ff;
+            box-shadow: 0 0 20px rgba(0, 168, 255, 0.4), inset 0 0 20px rgba(0, 168, 255, 0.1);
+            padding: 2rem;
+            width: 90%;
+            max-width: 450px;
+            background: rgba(0, 0, 0, 0.85);
+            position: relative;
+        }
+
+        /* The decorative corners of the system window */
+        .system-window::before, .system-window::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border: 2px solid #00a8ff;
+            transition: 0.3s;
+        }
+        .system-window::before { top: -2px; left: -2px; border-bottom: none; border-right: none; }
+        .system-window::after { bottom: -2px; right: -2px; border-top: none; border-left: none; }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid #005577;
+            padding-bottom: 10px;
+            margin-top: 0;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00a8ff;
+        }
+
+        .alert-box {
+            background: rgba(0, 168, 255, 0.1);
+            padding: 10px;
+            border-left: 4px solid #00a8ff;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 1px solid #005577;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            outline: none;
+            box-sizing: border-box; /* Fixes padding issues */
+            margin-bottom: 15px;
+        }
+
+        input:focus {
+            border-color: #00a8ff;
+            box-shadow: 0 0 10px rgba(0, 168, 255, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #00a8ff;
+            color: #000;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #33c2ff;
+            box-shadow: 0 0 15px #00a8ff;
+        }
+
+        /* Quest Complete Screen */
+        #quest-reward {
+            display: none;
+            text-align: center;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            border: 1px solid #00a8ff;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            color: #00a8ff;
+            text-transform: uppercase;
+        }
+
+        .typing-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #fff;
+            min-height: 100px; /* Keeps layout stable */
+        }
+
+        .gold-text {
+            color: #ffd700;
+            text-shadow: 0 0 5px #ffd700;
+            font-size: 1.2rem;
+            display: block;
+            margin-top: 20px;
+            border: 1px solid #ffd700;
+            padding: 10px;
+        }
+
+        .error {
+            color: #ff3333;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            display: none;
+            text-shadow: 0 0 5px red;
+        }
+
+        /* Exclamation mark animation */
+        .blink { animation: blinker 1.5s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="system-window">
+        <h1><span class="blink">!</span> System Alert</h1>
+        
+        <div id="login-screen">
+            <div class="alert-box">
+                <strong>QUEST INFO:</strong><br>
+                A hidden message has been detected for the year 2026.<br>
+                Enter Access Key to retrieve reward.
+            </div>
+
+            <input type="text" id="code-input" placeholder="ENTER ACCESS KEY">
+            <button onclick="attemptLogin()">Decrypt</button>
+            <p id="error-msg" class="error">ACCESS DENIED. INVALID KEY.</p>
+        </div>
+
+        <div id="quest-reward">
+            <h2 style="color:#00a8ff; margin-top:0;">QUEST COMPLETED</h2>
+            <div id="badge-display" class="rank-badge">RANK: UNKNOWN</div>
+            
+            <p id="typewriter-text" class="typing-text"></p>
+            
+            <div class="gold-text">REWARD: +1 YEAR LUCK</div>
+
+            <button onclick="resetSystem()" style="margin-top:20px; background: transparent; border: 1px solid #00a8ff; color: #00a8ff;">Close Window</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA ---
+        const database = {
+            "IITD": {
+                rank: "CLASS: S-RANK (FRIENDS)",
+                msg: "System Check Complete... Subject: The Squad. Objective: Survive 2026. Status: CGPA Increasing. Stress Decreasing. Let's conquer the next level together."
+            },
+            "FRIEND": {
+                rank: "CLASS: A-RANK (ALLY)",
+                msg: "Scanning ID... Match Found. Wishing you a fantastic 2026. May your stats increase and your opportunities multiply. Happy New Year!"
+            },
+            "SPARKLE": {
+                rank: "CLASS: SPECIAL (GIRLS)",
+                msg: "Access Granted. Subject identified as 'The Main Character'. Prediction for 2026: High success rate, maximum glow up, and immaculate vibes."
+            },
+            "MINE": {
+                rank: "CLASS: MYTHIC (MY GF)",
+                msg: "WARNING: High Heart Rate Detected. You are my Player 2. I don't need a system to tell me you are the best. Let's make 2026 our personal playground. I love you."
+            }
+        };
+
+        // --- GAME LOGIC ---
+        function attemptLogin() {
+            const input = document.getElementById('code-input').value.toUpperCase().trim();
+            const errorMsg = document.getElementById('error-msg');
+            const loginScreen = document.getElementById('login-screen');
+            const rewardScreen = document.getElementById('quest-reward');
+            
+            if (database[input]) {
+                // Success: Hide Login, Show Reward
+                loginScreen.style.display = 'none';
+                rewardScreen.style.display = 'block';
+                
+                // Set Data
+                document.getElementById('badge-display').innerText = database[input].rank;
+                
+                // Start Typing Effect
+                typeWriterEffect(database[input].msg, 'typewriter-text');
+                
+            } else {
+                // Fail: Show Error & Shake
+                errorMsg.style.display = 'block';
+                const win = document.querySelector('.system-window');
+                win.style.transform = "translateX(5px)";
+                setTimeout(() => { win.style.transform = "translateX(-5px)"; }, 50);
+                setTimeout(() => { win.style.transform = "translateX(0)"; }, 100);
+            }
+        }
+
+        // Typing Effect Function (RPG Style)
+        function typeWriterEffect(text, elementId) {
+            let i = 0;
+            const element = document.getElementById(elementId);
+            element.innerHTML = ""; // Clear previous text
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, 30); // Speed of typing
+                }
+            }
+            type();
+        }
+
+        function resetSystem() {
+            document.getElementById('code-input').value = "";
+            document.getElementById('quest-reward').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'block';
+            document.getElementById('error-msg').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Interface: 2026</title>
+    <style>
+        /* SYSTEM INTERFACE THEME */
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            background-color: #050505;
+            color: #00a8ff; /* Hunter Blue */
+            font-family: 'Share Tech Mono', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 20, 40, 0.9), rgba(0, 20, 40, 0.9)),
+                url('https://www.transparenttextures.com/patterns/dark-matter.png');
+        }
+
+        .system-window {
+            border: 2px solid #00a8ff;
+            box-shadow: 0 0 20px rgba(0, 168, 255, 0.4), inset 0 0 20px rgba(0, 168, 255, 0.1);
+            padding: 2rem;
+            width: 90%;
+            max-width: 450px;
+            background: rgba(0, 0, 0, 0.85);
+            position: relative;
+        }
+
+        /* The decorative corners of the system window */
+        .system-window::before, .system-window::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border: 2px solid #00a8ff;
+            transition: 0.3s;
+        }
+        .system-window::before { top: -2px; left: -2px; border-bottom: none; border-right: none; }
+        .system-window::after { bottom: -2px; right: -2px; border-top: none; border-left: none; }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid #005577;
+            padding-bottom: 10px;
+            margin-top: 0;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00a8ff;
+        }
+
+        .alert-box {
+            background: rgba(0, 168, 255, 0.1);
+            padding: 10px;
+            border-left: 4px solid #00a8ff;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 1px solid #005577;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            outline: none;
+            box-sizing: border-box; /* Fixes padding issues */
+            margin-bottom: 15px;
+        }
+
+        input:focus {
+            border-color: #00a8ff;
+            box-shadow: 0 0 10px rgba(0, 168, 255, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #00a8ff;
+            color: #000;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #33c2ff;
+            box-shadow: 0 0 15px #00a8ff;
+        }
+
+        /* Quest Complete Screen */
+        #quest-reward {
+            display: none;
+            text-align: center;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            border: 1px solid #00a8ff;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            color: #00a8ff;
+            text-transform: uppercase;
+        }
+
+        .typing-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #fff;
+            min-height: 100px; /* Keeps layout stable */
+        }
+
+        .gold-text {
+            color: #ffd700;
+            text-shadow: 0 0 5px #ffd700;
+            font-size: 1.2rem;
+            display: block;
+            margin-top: 20px;
+            border: 1px solid #ffd700;
+            padding: 10px;
+        }
+
+        .error {
+            color: #ff3333;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            display: none;
+            text-shadow: 0 0 5px red;
+        }
+
+        /* Exclamation mark animation */
+        .blink { animation: blinker 1.5s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="system-window">
+        <h1><span class="blink">!</span> System Alert</h1>
+        
+        <div id="login-screen">
+            <div class="alert-box">
+                <strong>QUEST INFO:</strong><br>
+                A hidden message has been detected for the year 2026.<br>
+                Enter Access Key to retrieve reward.
+            </div>
+
+            <input type="text" id="code-input" placeholder="ENTER ACCESS KEY">
+            <button onclick="attemptLogin()">Decrypt</button>
+            <p id="error-msg" class="error">ACCESS DENIED. INVALID KEY.</p>
+        </div>
+
+        <div id="quest-reward">
+            <h2 style="color:#00a8ff; margin-top:0;">QUEST COMPLETED</h2>
+            <div id="badge-display" class="rank-badge">RANK: UNKNOWN</div>
+            
+            <p id="typewriter-text" class="typing-text"></p>
+            
+            <div class="gold-text">REWARD: +1 YEAR LUCK</div>
+
+            <button onclick="resetSystem()" style="margin-top:20px; background: transparent; border: 1px solid #00a8ff; color: #00a8ff;">Close Window</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA ---
+        const database = {
+            "IITD": {
+                rank: "CLASS: S-RANK (FRIENDS)",
+                msg: "System Check Complete... Subject: The Squad. Objective: Survive 2026. Status: CGPA Increasing. Stress Decreasing. Let's conquer the next level together."
+            },
+            "FRIEND": {
+                rank: "CLASS: A-RANK (ALLY)",
+                msg: "Scanning ID... Match Found. Wishing you a fantastic 2026. May your stats increase and your opportunities multiply. Happy New Year!"
+            },
+            "SPARKLE": {
+                rank: "CLASS: SPECIAL (GIRLS)",
+                msg: "Access Granted. Subject identified as 'The Main Character'. Prediction for 2026: High success rate, maximum glow up, and immaculate vibes."
+            },
+            "MINE": {
+                rank: "CLASS: MYTHIC (MY GF)",
+                msg: "WARNING: High Heart Rate Detected. You are my Player 2. I don't need a system to tell me you are the best. Let's make 2026 our personal playground. I love you."
+            }
+        };
+
+        // --- GAME LOGIC ---
+        function attemptLogin() {
+            const input = document.getElementById('code-input').value.toUpperCase().trim();
+            const errorMsg = document.getElementById('error-msg');
+            const loginScreen = document.getElementById('login-screen');
+            const rewardScreen = document.getElementById('quest-reward');
+            
+            if (database[input]) {
+                // Success: Hide Login, Show Reward
+                loginScreen.style.display = 'none';
+                rewardScreen.style.display = 'block';
+                
+                // Set Data
+                document.getElementById('badge-display').innerText = database[input].rank;
+                
+                // Start Typing Effect
+                typeWriterEffect(database[input].msg, 'typewriter-text');
+                
+            } else {
+                // Fail: Show Error & Shake
+                errorMsg.style.display = 'block';
+                const win = document.querySelector('.system-window');
+                win.style.transform = "translateX(5px)";
+                setTimeout(() => { win.style.transform = "translateX(-5px)"; }, 50);
+                setTimeout(() => { win.style.transform = "translateX(0)"; }, 100);
+            }
+        }
+
+        // Typing Effect Function (RPG Style)
+        function typeWriterEffect(text, elementId) {
+            let i = 0;
+            const element = document.getElementById(elementId);
+            element.innerHTML = ""; // Clear previous text
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, 30); // Speed of typing
+                }
+            }
+            type();
+        }
+
+        function resetSystem() {
+            document.getElementById('code-input').value = "";
+            document.getElementById('quest-reward').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'block';
+            document.getElementById('error-msg').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
